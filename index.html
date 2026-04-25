@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مختبر العلوم | تحدي الـ 25 سؤالاً</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/4.1.1/animate.min.css"/>
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --accent: #f59e0b;
+            --success: #10b981;
+            --danger: #ef4444;
+            --bg-dark: #020617;
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg-dark);
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 20% 30%, rgba(14, 165, 233, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(245, 158, 11, 0.1) 0%, transparent 40%);
+        }
+
+        .particles-bg {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .glass-card {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .timer-glow {
+            text-shadow: 0 0 15px currentColor;
+        }
+
+        .timer-danger {
+            color: #ef4444;
+            animation: pulse-red 1s infinite;
+        }
+
+        @keyframes pulse-red {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .option-btn {
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            background: rgba(30, 41, 59, 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .option-btn:hover:not(:disabled) {
+            transform: scale(1.02) translateX(-5px);
+            background: rgba(14, 165, 233, 0.1);
+            border-color: var(--primary);
+        }
+
+        .blur-reveal {
+            filter: blur(20px);
+            transition: filter 0.8s ease;
+        }
+        .reveal-active {
+            filter: blur(0);
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <canvas id="particles" class="particles-bg"></canvas>
+
+    <!-- Header -->
+    <header class="w-full max-w-6xl mx-auto mb-8 flex justify-between items-center animate__animated animate__fadeInDown">
+        <div class="flex items-center gap-3">
+            <div class="w-12 h-12 bg-sky-500 rounded-2xl flex items-center justify-center shadow-lg shadow-sky-500/20">
+                <span class="text-2xl text-white">🧪</span>
+            </div>
+            <div>
+                <h1 class="text-2xl font-black tracking-tight text-white uppercase">Separation Lab Pro</h1>
+                <p class="text-xs text-sky-400 font-bold tracking-widest">الماراثون العلمي: 25 تحدياً</p>
+            </div>
+        </div>
+        <div id="game-stats" class="hidden flex gap-4">
+            <div id="timer-box" class="glass-card px-6 py-2 rounded-xl text-center border-sky-500/30 min-w-[120px]">
+                <p class="text-[10px] text-slate-400 uppercase font-bold mb-1">الوقت المتبقي</p>
+                <p id="timer-display" class="text-xl font-black text-sky-400 timer-glow">02:00</p>
+            </div>
+            <div class="glass-card px-6 py-2 rounded-xl text-center border-sky-500/30">
+                <p class="text-[10px] text-slate-400 uppercase font-bold mb-1">السؤال</p>
+                <p id="q-counter" class="text-xl font-bold text-white">1/25</p>
+            </div>
+        </div>
+    </header>
+
+    <!-- Setup Screen -->
+    <main id="setup-screen" class="w-full max-w-xl mx-auto glass-card p-10 rounded-[3rem] animate__animated animate__zoomIn">
+        <div class="text-center mb-8">
+            <h2 class="text-3xl font-black text-white mb-2 underline decoration-sky-500 underline-offset-8">الماراثون العلمي 🏁</h2>
+            <p class="text-slate-400 text-sm italic mt-4">25 سؤالاً عن طرق فصل المخاليط. هل تستطيع مجموعتك الصمود للنهاية؟</p>
+        </div>
+        <div class="space-y-6">
+            <div>
+                <label class="text-xs font-bold text-slate-500 mb-2 block uppercase tracking-widest px-1">عدد الفرق المتنافسة</label>
+                <div class="flex items-center gap-4 bg-slate-900/50 p-2 rounded-2xl border border-slate-700">
+                    <button onclick="adjustGroups(-1)" class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition-colors text-white">-</button>
+                    <input type="number" id="group-count" value="2" min="2" max="6" readonly class="bg-transparent text-center flex-grow text-xl font-bold outline-none text-sky-400">
+                    <button onclick="adjustGroups(1)" class="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center hover:bg-slate-700 transition-colors text-white">+</button>
+                </div>
+            </div>
+            <div id="group-names-inputs" class="grid grid-cols-1 gap-3 max-h-60 overflow-y-auto pr-2 custom-scrollbar"></div>
+            <button onclick="startChallenge()" class="w-full py-5 bg-gradient-to-r from-sky-600 to-blue-700 hover:from-sky-500 hover:to-blue-600 rounded-2xl font-black text-xl shadow-xl transition-all transform hover:-translate-y-1 text-white">
+                إطلاق التحدي ⚡
+            </button>
+        </div>
+    </main>
+
+    <!-- Main Game Screen -->
+    <main id="game-screen" class="w-full max-w-6xl mx-auto hidden">
+        <div id="leaderboard" class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-6 gap-4 mb-8"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <div class="lg:col-span-3 space-y-6 animate__animated animate__fadeInLeft">
+                <div class="glass-card p-6 rounded-[2rem] text-center border-b-4 border-amber-500">
+                    <p class="text-[10px] text-slate-400 font-black uppercase mb-1 tracking-widest">المجموعة النشطة</p>
+                    <h3 id="current-group-display" class="text-2xl font-black text-slate-600 truncate italic">---</h3>
+                </div>
+                <div class="glass-card p-6 rounded-[2rem]">
+                    <div class="flex justify-between items-end mb-3">
+                        <h4 class="text-[10px] text-slate-400 font-black tracking-widest uppercase">مسار التقدم</h4>
+                        <span id="progress-percent" class="text-xs font-bold text-sky-400">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+                        <div id="progress-bar" class="h-full bg-sky-500 transition-all duration-700" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-9">
+                <div id="question-card" class="glass-card p-8 md:p-12 rounded-[3.5rem] min-h-[550px] flex flex-col relative overflow-hidden">
+                    
+                    <div id="pre-selection-ui" class="absolute inset-0 z-40 flex flex-col items-center justify-center bg-slate-950/90 backdrop-blur-2xl p-8 text-center transition-all duration-500">
+                        <div class="mb-8 animate__animated animate__pulse animate__infinite">
+                            <div id="meta-level-badge" class="px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 inline-block border"></div>
+                            <h2 class="text-3xl md:text-4xl font-black text-white">من سيقوم بالفصل؟</h2>
+                            <p class="text-slate-400 mt-2 text-sm italic">اضغط على فريقك لبدء عداد الـ 120 ثانية</p>
+                        </div>
+                        <div id="selector-buttons" class="grid grid-cols-2 md:grid-cols-3 gap-3 w-full max-w-xl"></div>
+                    </div>
+
+                    <div id="question-content-wrapper" class="blur-reveal flex-grow flex flex-col h-full">
+                        <div class="flex justify-between items-center mb-8">
+                            <div id="active-level-tag" class="px-4 py-1.5 rounded-xl text-[10px] font-black uppercase border"></div>
+                            <button id="hint-btn" onclick="useHint()" class="px-5 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 font-black text-xs flex items-center gap-2 transition-all hover:bg-amber-500 hover:text-white">
+                                💡 تلميح (نصف النقاط)
+                            </button>
+                        </div>
+
+                        <div id="question-body" class="mb-10 flex-grow"></div>
+                        <div id="options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6"></div>
+
+                        <div id="feedback-area" class="opacity-0 transition-all duration-500 transform translate-y-4">
+                            <div id="feedback-msg" class="text-lg font-black text-center mb-3"></div>
+                            <div id="scientific-insight" class="bg-sky-500/5 border-r-4 border-sky-500 p-4 rounded-xl text-xs leading-relaxed text-sky-200 italic"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Victory Screen -->
+    <div id="victory-screen" class="fixed inset-0 bg-slate-950/98 hidden flex items-center justify-center z-[100] backdrop-blur-3xl p-6">
+        <div class="max-w-xl w-full text-center">
+            <div class="text-7xl mb-6 animate__animated animate__bounceIn">🏆</div>
+            <h2 class="text-5xl font-black text-white mb-2 uppercase italic">أبطال الماراثون</h2>
+            <div id="winner-banner" class="glass-card p-8 rounded-[3rem] my-8 border-2 border-sky-500/30">
+                <p class="text-sky-500 font-black text-xs uppercase mb-1 tracking-[0.2em]">المركز الأول</p>
+                <h4 id="winner-name" class="text-4xl font-black text-white">---</h4>
+            </div>
+            <div id="final-ranks" class="space-y-2 mb-10 max-h-60 overflow-y-auto custom-scrollbar px-4"></div>
+            <button onclick="location.reload()" class="px-12 py-5 bg-sky-600 text-white rounded-2xl font-black hover:bg-sky-500 shadow-xl transition-all hover:scale-105">تحدي جديد 🔄</button>
+        </div>
+    </div>
+
+    <script>
+        // Audio Logic
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        function playTone(freq, type, duration, volume) {
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+            oscillator.type = type;
+            oscillator.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gainNode.gain.setValueAtTime(volume, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + duration);
+        }
+
+        function playSuccessSound() {
+            // تتابع نغمات صاعدة للإجابة الصحيحة
+            playTone(523.25, 'sine', 0.5, 0.1); // C5
+            setTimeout(() => playTone(659.25, 'sine', 0.5, 0.1), 100); // E5
+            setTimeout(() => playTone(783.99, 'sine', 0.8, 0.1), 200); // G5
+        }
+
+        function playErrorSound() {
+            // نغمة منخفضة للإجابة الخاطئة
+            playTone(220, 'sawtooth', 0.4, 0.05); // A3
+            setTimeout(() => playTone(180, 'sawtooth', 0.4, 0.05), 150);
+        }
+
+        function playVictorySound() {
+            // موسيقى الفوز النهائية
+            const notes = [523, 659, 783, 1046];
+            notes.forEach((n, i) => {
+                setTimeout(() => playTone(n, 'triangle', 1, 0.1), i * 200);
+            });
+        }
+
+        const challenges = [
+            // 1-5 Easy
+            { level: "سهل", q: "أي أداة تستخدم لفصل مشابك الورق الحديدية عن الرمل؟", opts: ["ورقة الترشيح", "المغناطيس", "قمع الفصل", "الغربال"], correct: 1, xp: 100, insight: "المغناطيسية خاصية فيزيائية تسمح بجذب المواد الحديدية دون غيرها." },
+            { level: "سهل", q: "لفصل الرمل عن الماء، الطريقة الفيزيائية الأنسب هي:", opts: ["التبخير", "الترشيح", "التقطير", "الكروماتوغرافيا"], correct: 1, xp: 100, insight: "الترشيح يعزل المواد الصلبة غير الذائبة (الرمل) عبر مسام الورقة." },
+            { level: "سهل", q: "الغربلة هي طريقة تعتمد في الفصل على الفرق في:", opts: ["الكتلة", "الحجم (حجم الحبيبات)", "الذوبان", "درجة الغليان"], correct: 1, xp: 100, insight: "تسمح الثقوب في الغربال بمرور الحبيبات الصغيرة واحتجاز الكبيرة." },
+            { level: "سهل", q: "فصل قطع الخضار في السلطة يعتبر مثالاً على:", opts: ["الفصل بالترشيح", "الفصل اليدوي", "الفصل بالتبخير", "الفصل المغناطيسي"], correct: 1, xp: 100, insight: "المخاليط غير المتجانسة ذات المكونات الكبيرة تفصل يدوياً بسهولة." },
+            { level: "سهل", q: "عند ترشيح مخلوط الرمل والماء، يسمى السائل الذي يمر عبر الورقة:", opts: ["الراسب", "الراشح", "المحلول المشبع", "المذيب"], correct: 1, xp: 100, insight: "الراشح هو الجزء السائل النقي الذي عبر المسام بنجاح." },
+            
+            // 6-15 Medium
+            { level: "متوسط", q: "ما هي الطريقة المستخدمة للحصول على الملح من ماء البحر؟", opts: ["الترشيح", "التسامي", "التبخير", "المغناطيس"], correct: 2, xp: 150, insight: "عند تسخين المحلول، يتبخر الماء (المذيب) ويبقى الملح (المذاب) صلباً." },
+            { level: "متوسط", q: "الأداة المناسبة لفصل مخلوط من الزيت والماء هي:", opts: ["ورقة الترشيح", "قمع الفصل", "المكثف", "الجفنة"], correct: 1, xp: 150, insight: "بسبب عدم امتزاج الزيت والماء واختلاف كثافتهما، يسهل فصلهما بقمع الفصل." },
+            { level: "متوسط", q: "للحصول على ماء نقي جداً من محلول ملحي، نستخدم عملية:", opts: ["الترشيح البسيط", "التبخير فقط", "التقطير", "الفصل اليدوي"], correct: 2, xp: 150, insight: "التقطير يجمع الماء المتبخر ويكثفه، بينما التبخير يتركه يهرب للجو." },
+            { level: "متوسط", q: "تحويل البخار إلى سائل عند ملامسته لسطح بارد في جهاز التقطير يسمى:", opts: ["التبخر", "التكثيف", "الانصهار", "التسامي"], correct: 1, xp: 150, insight: "التكثيف هو الخطوة الأساسية الثانية في التقطير لاستعادة السائل." },
+            { level: "متوسط", q: "لماذا لا يمكن فصل السكر الذائب في الماء باستخدام ورقة الترشيح؟", opts: ["لأن السكر كبير جداً", "لأن جزيئات السكر المذابة أصغر من مسام الورقة", "لأن الورقة تذوب", "لأن السكر يتبخر"], correct: 1, xp: 150, insight: "المحاليل المتجانسة لا تفصل بالترشيح لأن المذاب يتوزع بمستوى جزيئي." },
+            { level: "متوسط", q: "الطريقة الأفضل لفصل برادة الحديد عن برادة النحاس هي:", opts: ["الترشيح", "الغربلة", "المغناطيس", "التبخير"], correct: 2, xp: 150, insight: "الحديد مادة مغناطيسية بينما النحاس ليس كذلك، مما يجعل المغناطيس فعالاً." },
+            { level: "متوسط", q: "ما هي الطريقة المناسبة لفصل مخلوط من الأرز والطحين؟", opts: ["الترشيح", "التبخير", "الغربلة", "المغناطيس"], correct: 2, xp: 150, insight: "الغربلة تعتمد على حجم الثقوب التي تسمح للطحين بالمرور وتحتجز الأرز." },
+            { level: "متوسط", q: "أثناء عملية التبخير، ماذا يحدث للمادة المذيبة (كالماء)؟", opts: ["تترسب في القاع", "تتحول إلى بخار وتهرب", "تتجمد", "تتحول لمادة مغناطيسية"], correct: 1, xp: 150, insight: "التبخير يهدف للتخلص من المذيب بالحرارة للاحتفاظ بالمذاب الصلب." },
+            { level: "متوسط", q: "لفصل الكبريت عن برادة الحديد، نستخدم:", opts: ["الترشيح", "التبخير", "المغناطيس", "التقطير"], correct: 2, xp: 150, insight: "المغناطيس يجذب الحديد ويترك الكبريت غير المغناطيسي." },
+            { level: "متوسط", q: "أي التقنيات التالية تستخدم لفصل الرمل عن الحصى؟", opts: ["الترشيح", "الغربلة", "التبخير", "الكروماتوغرافيا"], correct: 1, xp: 150, insight: "الحصى أكبر حجماً من الرمل، لذا يفصلان بالغربال ذو الثقوب المناسبة." },
+
+            // 16-25 Hard/Advanced
+            { level: "متقدم", q: "تعتمد عملية التقطير في فصل السوائل على الاختلاف في:", opts: ["اللون", "الكثافة", "درجات الغليان", "سرعة الذوبان"], correct: 2, xp: 200, insight: "السائل ذو درجة الغليان الأقل يتبخر أولاً ثم يتم تكثيفه وجمعه." },
+            { level: "متقدم", q: "أي طريقة تستخدم لفصل ألوان صبغات الطعام أو ألوان الحبر؟", opts: ["التبلور", "التقطير التجزيئي", "الكروماتوغرافيا", "الترشيح"], correct: 2, xp: 200, insight: "تعتمد على اختلاف سرعة حركة المكونات عبر وسط ورقي ثابت." },
+            { level: "متقدم", q: "يتم فصل مشتقات النفط الخام في المصافي باستخدام:", opts: ["الترشيح الدقيق", "التقطير التجزيئي", "الطرد المركزي", "الكروماتوغرافيا"], correct: 1, xp: 200, insight: "النفط خليط معقد يفصل لمكوناته بناءً على تدرج غليانها في أبراج التقطير." },
+            { level: "متقدم", q: "للحصول على بلورات صلبة عالية النقاء من محلول مشبع، نستخدم:", opts: ["التبلور", "الغربلة", "الترشيح", "التسامي"], correct: 0, xp: 200, insight: "التبلور ينتج مواد صلبة منتظمة ومنقاة جداً عبر تبريد المحلول المشبع." },
+            { level: "متقدم", q: "فصل خلايا الدم عن البلازما في المختبرات الطبية يتم عبر:", opts: ["الترشيح الجاذبي", "التبخير البارد", "الطرد المركزي", "المغناطيسية"], correct: 2, xp: 200, insight: "الدوران السريع جداً يفصل المكونات حسب كثافتها وقوة الطرد المركزية." },
+            { level: "متقدم", q: "طريقة فصل تعتمد على تحويل المادة من الحالة الصلبة إلى الغازية مباشرة دون المرور بالسائلة:", opts: ["التبخير", "التسامي", "التكثيف", "الترشيح"], correct: 1, xp: 200, insight: "التسامي يستخدم لفصل مواد مثل اليود أو النفتالين عن مخاليطها." },
+            { level: "متقدم", q: "في الكروماتوغرافيا الورقية، المادة التي تتحرك مسافة أطول هي:", opts: ["الأكثر كثافة", "الأقل ذوباناً في المذيب", "الأكثر ذوباناً في المذيب", "الأثقل وزناً"], correct: 2, xp: 200, insight: "المادة الأكثر ذائبية تنجرف أسرع مع المذيب المتحرك عبر الورقة." },
+            { level: "متقدم", q: "أي من هذه الأجهزة يستخدم لتبريد البخار وتحويله لسائل أثناء التقطير؟", opts: ["الجفنة", "المكثف", "الميزان", "الموقد"], correct: 1, xp: 200, insight: "المكثف يمرر تياراً بارداً حول أنبوب البخار ليحدث التكثيف." },
+            { level: "متقدم", q: "لفصل خليط من برادة الحديد والرمل والملح، الترتيب الصحيح للعمليات هو:", opts: ["ترشيح -> تبخير -> مغناطيس", "مغناطيس -> ترشيح -> تبخير", "تبخير -> مغناطيس -> ترشيح", "مغناطيس -> تبخير -> ترشيح"], correct: 1, xp: 250, insight: "نبدأ بالمغناطيس للحديد، ثم نذيب الملح بالماء ونرشح للرمل، ثم نبخر للملح." },
+            { level: "متقدم", q: "ما هي الخاصية الفيزيائية التي يعتمد عليها قمع الفصل؟", opts: ["درجة الغليان", "الذوبان", "الكثافة وعدم الامتزاج", "المغناطيسية"], correct: 2, xp: 200, insight: "يعتمد على أن السوائل لا تذوب في بعضها وتنفصل لطبقات حسب كثافتها." }
+        ];
+
+        let groups = [];
+        let currentQIndex = 0;
+        let activeGroup = null;
+        let hintUsed = false;
+        let timeLeft = 120;
+        let timerInterval = null;
+
+        const canvas = document.getElementById('particles');
+        const ctx = canvas.getContext('2d');
+        let pArray = [];
+
+        function initParticles() {
+            canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+            pArray = [];
+            for (let i = 0; i < 60; i++) {
+                pArray.push({
+                    x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+                    s: Math.random() * 2 + 1, vx: Math.random() * 0.4 - 0.2, vy: Math.random() * 0.4 - 0.2,
+                    c: Math.random() > 0.5 ? '#0ea5e922' : '#f59e0b11'
+                });
+            }
+        }
+
+        function drawParticles() {
+            ctx.clearRect(0,0,canvas.width, canvas.height);
+            pArray.forEach(p => {
+                p.x += p.vx; p.y += p.vy;
+                if(p.x<0 || p.x>canvas.width) p.vx *= -1;
+                if(p.y<0 || p.y>canvas.height) p.vy *= -1;
+                ctx.fillStyle = p.c; ctx.beginPath(); ctx.arc(p.x, p.y, p.s, 0, Math.PI*2); ctx.fill();
+            });
+            requestAnimationFrame(drawParticles);
+        }
+
+        function adjustGroups(v) {
+            const el = document.getElementById('group-count');
+            let n = parseInt(el.value) + v;
+            if(n>=2 && n<=6) { el.value = n; updateInputs(); }
+        }
+
+        function updateInputs() {
+            const n = document.getElementById('group-count').value;
+            const c = document.getElementById('group-names-inputs');
+            c.innerHTML = '';
+            for(let i=0; i<n; i++) {
+                c.innerHTML += `<input type="text" placeholder="اسم الفريق ${i+1}" class="g-in w-full bg-slate-900 border border-slate-700 p-3 rounded-xl text-white outline-none focus:border-sky-500 transition-all animate__animated animate__fadeInUp">`;
+            }
+        }
+
+        function startChallenge() {
+            // تفعيل نظام الصوت بعد أول تفاعل للمستخدم (مطلوب من المتصفحات)
+            if (audioCtx.state === 'suspended') { audioCtx.resume(); }
+
+            const ins = document.querySelectorAll('.g-in');
+            groups = Array.from(ins).map((inpt, i) => ({ id: i, name: inpt.value.trim() || `الفريق ${i+1}`, score: 0 }));
+            document.getElementById('setup-screen').classList.add('hidden');
+            document.getElementById('game-screen').classList.remove('hidden');
+            document.getElementById('game-stats').classList.remove('hidden');
+            renderLeaderboard();
+            prepareQ();
+        }
+
+        function renderLeaderboard() {
+            const l = document.getElementById('leaderboard');
+            l.innerHTML = groups.map(g => `
+                <div id="g-card-${g.id}" class="glass-card p-3 rounded-xl text-center border-slate-800">
+                    <p class="text-[9px] text-slate-500 font-black truncate uppercase">${g.name}</p>
+                    <p id="g-score-${g.id}" class="text-xl font-black text-white">0</p>
+                </div>
+            `).join('');
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval); timeLeft = 120; updateTimerDisplay();
+            timerInterval = setInterval(() => {
+                timeLeft--; updateTimerDisplay();
+                if (timeLeft <= 0) { clearInterval(timerInterval); handleTimeOut(); }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            const display = document.getElementById('timer-display');
+            const m = Math.floor(timeLeft / 60); const s = timeLeft % 60;
+            display.innerText = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+            if (timeLeft <= 20) {
+                display.classList.add('timer-danger');
+                if(timeLeft > 0) playTone(440, 'sine', 0.05, 0.02); // نبضة تحذيرية
+            }
+            else display.classList.remove('timer-danger');
+        }
+
+        function handleTimeOut() {
+            playErrorSound();
+            const btns = document.querySelectorAll('.option-btn');
+            btns.forEach(b => b.disabled = true);
+            const area = document.getElementById('feedback-area');
+            const msg = document.getElementById('feedback-msg');
+            area.classList.remove('opacity-0', 'translate-y-4');
+            msg.innerHTML = `<span class="text-rose-500 animate__animated animate__shakeX">انتهى الوقت! ⏱️</span>`;
+            const q = challenges[currentQIndex];
+            document.getElementById(`opt-${q.correct}`).classList.add('bg-emerald-500/20', 'border-emerald-500');
+            setTimeout(nextQuestion, 4000);
+        }
+
+        function prepareQ() {
+            if(currentQIndex >= challenges.length) { victory(); return; }
+            hintUsed = false; activeGroup = null;
+            clearInterval(timerInterval);
+            document.getElementById('timer-display').innerText = "02:00";
+            document.getElementById('timer-display').classList.remove('timer-danger');
+
+            const q = challenges[currentQIndex];
+            document.getElementById('q-counter').innerText = `${currentQIndex + 1}/${challenges.length}`;
+            const prc = Math.round((currentQIndex / challenges.length)*100);
+            document.getElementById('progress-bar').style.width = `${prc}%`;
+            document.getElementById('progress-percent').innerText = `${prc}%`;
+
+            document.getElementById('feedback-area').classList.add('opacity-0', 'translate-y-4');
+            document.getElementById('question-content-wrapper').classList.remove('reveal-active');
+            document.getElementById('pre-selection-ui').classList.remove('hidden');
+            document.getElementById('pre-selection-ui').style.opacity = "1";
+            document.getElementById('current-group-display').innerText = "---";
+            document.getElementById('current-group-display').classList.replace('text-amber-500', 'text-slate-600');
+
+            const badge = document.getElementById('meta-level-badge');
+            badge.innerText = q.level;
+            badge.className = `px-4 py-1 rounded-full text-[10px] font-black uppercase tracking-widest mb-4 inline-block border ${q.level==='سهل'?'bg-emerald-500/10 text-emerald-400 border-emerald-500/20':q.level==='متوسط'?'bg-amber-500/10 text-amber-400 border-amber-500/20':'bg-rose-500/10 text-rose-400 border-rose-500/20'}`;
+
+            document.getElementById('selector-buttons').innerHTML = groups.map(g => `
+                <button onclick="pick(${g.id})" class="glass-card py-3 font-bold text-white hover:bg-sky-600 transition-all transform hover:scale-105">${g.name}</button>
+            `).join('');
+        }
+
+        function pick(id) {
+            activeGroup = groups[id];
+            playTone(880, 'sine', 0.1, 0.05); // صوت اختيار الفريق
+            document.getElementById('pre-selection-ui').style.opacity = "0";
+            setTimeout(() => {
+                document.getElementById('pre-selection-ui').classList.add('hidden');
+                document.getElementById('question-content-wrapper').classList.add('reveal-active');
+                startTimer();
+            }, 500);
+
+            document.getElementById('current-group-display').innerText = activeGroup.name;
+            document.getElementById('current-group-display').classList.replace('text-slate-600', 'text-amber-500');
+            groups.forEach(g => document.getElementById(`g-card-${g.id}`).classList.remove('ring-1','ring-amber-500','bg-amber-500/5'));
+            document.getElementById(`g-card-${id}`).classList.add('ring-1','ring-amber-500','bg-amber-500/5');
+            renderQ();
+        }
+
+        function renderQ() {
+            const q = challenges[currentQIndex];
+            const b = document.getElementById('question-body');
+            const o = document.getElementById('options-grid');
+            const t = document.getElementById('active-level-tag');
+
+            t.innerText = q.level;
+            t.className = `px-4 py-1.5 rounded-xl text-[10px] font-black uppercase border ${q.level==='سهل'?'text-emerald-400 border-emerald-400/20':q.level==='متوسط'?'text-amber-400 border-amber-400/20':'text-rose-400 border-rose-400/20'}`;
+
+            b.innerHTML = `<h2 class="text-2xl md:text-3xl font-black text-white leading-tight animate__animated animate__fadeInUp">${q.q}</h2>`;
+            o.innerHTML = q.opts.map((opt, i) => `
+                <button onclick="check(${i})" id="opt-${i}" class="option-btn p-4 rounded-2xl flex items-center gap-4 text-right animate__animated animate__fadeInUp" style="animation-delay: ${i*0.1}s">
+                    <span class="w-8 h-8 rounded-lg bg-slate-900 border border-white/5 flex items-center justify-center font-black text-sky-400 text-xs shrink-0">${i+1}</span>
+                    <span class="text-slate-200 font-bold text-sm">${opt}</span>
+                </button>
+            `).join('');
+
+            const h = document.getElementById('hint-btn');
+            h.disabled = false; h.style.opacity = "1";
+        }
+
+        function useHint() {
+            if(hintUsed || !activeGroup) return;
+            hintUsed = true;
+            playTone(1100, 'sine', 0.2, 0.05); // صوت التلميح
+            const q = challenges[currentQIndex];
+            const btn = document.getElementById('hint-btn');
+            btn.disabled = true; btn.style.opacity = "0.3";
+            const wrng = q.opts.map((_, i) => i).filter(idx => idx !== q.correct);
+            const bad = wrng[Math.floor(Math.random() * wrng.length)];
+            const opt = document.getElementById(`opt-${bad}`);
+            opt.style.opacity = "0.2"; opt.style.pointerEvents = "none";
+            opt.innerHTML = "<span class='text-slate-600 italic text-xs'>تم الاستبعاد 🚫</span>";
+        }
+
+        function check(idx) {
+            clearInterval(timerInterval);
+            const q = challenges[currentQIndex];
+            const area = document.getElementById('feedback-area');
+            const btns = document.querySelectorAll('.option-btn');
+
+            btns.forEach(b => b.disabled = true);
+            area.classList.remove('opacity-0', 'translate-y-4');
+
+            if(idx === q.correct) {
+                playSuccessSound();
+                const p = hintUsed ? Math.floor(q.xp / 2) : q.xp;
+                activeGroup.score += p;
+                document.getElementById(`g-score-${activeGroup.id}`).innerText = activeGroup.score;
+                document.getElementById('feedback-msg').innerHTML = `<span class="text-emerald-400 animate__animated animate__bounceIn">رائع! +${p} نقطة 🌟</span>`;
+                document.getElementById(`opt-${idx}`).classList.add('bg-emerald-500/10', 'border-emerald-500');
+            } else {
+                playErrorSound();
+                document.getElementById('feedback-msg').innerHTML = `<span class="text-rose-400 animate__animated animate__shakeX">محاولة جيدة، لكنها ${q.opts[q.correct]}</span>`;
+                document.getElementById(`opt-${idx}`).classList.add('bg-rose-500/10', 'border-rose-500');
+                document.getElementById(`opt-${q.correct}`).classList.add('bg-emerald-500/10', 'border-emerald-500');
+            }
+            document.getElementById('scientific-insight').innerHTML = `<p class="font-black text-[10px] text-sky-500 mb-1 uppercase tracking-widest">المعلومة العلمية</p>${q.insight}`;
+            setTimeout(nextQuestion, 4500);
+        }
+
+        function nextQuestion() { currentQIndex++; prepareQ(); }
+
+        function victory() {
+            playVictorySound();
+            const s = document.getElementById('victory-screen');
+            const sort = [...groups].sort((a,b) => b.score - a.score);
+            document.getElementById('winner-name').innerText = sort[0].name;
+            document.getElementById('final-ranks').innerHTML = sort.map((g, i) => `
+                <div class="flex justify-between items-center bg-white/5 p-4 rounded-2xl border border-white/5 mb-2">
+                    <span class="font-bold text-white">${i+1}. ${g.name}</span>
+                    <span class="text-sky-400 font-black">${g.score} XP</span>
+                </div>
+            `).join('');
+            s.classList.remove('hidden');
+        }
+
+        window.onload = () => { initParticles(); drawParticles(); updateInputs(); };
+        window.addEventListener('resize', initParticles);
+    </script>
+</body>
+</html>
